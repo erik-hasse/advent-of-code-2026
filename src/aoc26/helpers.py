@@ -1,3 +1,4 @@
+# %%
 from collections.abc import Callable
 from pathlib import Path
 from typing import Literal
@@ -38,3 +39,28 @@ def runner(
                 except Exception as e:  # noqa: BLE001
                     print(e)
         print()
+
+
+class Map:
+    def __init__(self, data: str):
+        self.data = [list(d) for d in data.splitlines()]
+
+    def __getitem__(self, item: tuple[int, int]):
+        x, y = item
+        assert 0 < x < self.width
+        assert 0 < y < self.height
+        return self.data[y][x]
+
+    def offset_from(self, x: int, y: int, *offsets: tuple[int, int]) -> list[str]:
+        return [self[x + a, y + b] for a, b in offsets]
+
+    @property
+    def width(self) -> int:
+        return len(self.data[0])
+
+    @property
+    def height(self) -> int:
+        return len(self.data)
+
+    def __repr__(self) -> str:
+        return "\n".join("".join(d) for d in self.data)
