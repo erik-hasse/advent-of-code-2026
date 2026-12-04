@@ -64,3 +64,8 @@ class Map:
 
     def __repr__(self) -> str:
         return "\n".join("".join(d) for d in self.data)
+
+    def coordinates_of(self, val: str) -> list[tuple[int, int]]:
+        return [
+            (x, y) for y, l in enumerate(self.data) for x, v in enumerate(l) if v == val
+        ]

@@ -1,4 +1,3 @@
-# %%
 from aoc26.helpers import Map, repo_root
 
 
@@ -6,59 +5,37 @@ def parse_maps(file_name: str) -> list[str]:
     return (repo_root / "inputs" / "day3" / file_name).read_text().split("\n\n")
 
 
-def offsets(n):
-    return [(0, 0), (0, n), (n, 0), (n, n)]
+def solver(m, condition) -> int:
+    map = Map(m)
+    locs = set(map.coordinates_of("#"))
+    squares = 0
+    for x1, y1 in locs:
+        for x2, y2 in locs:
+            if not condition(x1, y1, x2, y2):
+                continue
+            x3, y3 = x1 + y1 - y2, y1 + x2 - x1
+            x4, y4 = x3 + x2 - x1, y3 + y2 - y1
+            if {(x3, y3), (x4, y4)} <= locs:
+                squares += 1
+
+    return squares
 
 
 def part_1(m):
-    map = Map(m)
-    squares = 0
-    for i in range(map.width):
-        for j in range(map.height):
-            max_offset = min(map.width - i - 1, map.height - j - 1)
-            avail_offsets = [offsets(k) for k in range(1, max_offset + 1)]
-            for o in avail_offsets:
-                if all(c == "#" for c in map.offset_from(i, j, *o)):
-                    squares += 1
+    def condition(x1, y1, x2, y2) -> bool:
+        return x1 == x2 and y2 > y1
 
-    return squares
+    return solver(m, condition)
 
 
 print(part_1(parse_maps("input")[0]))
-# %%
-
-
-def unsquare_offsets(a, b):
-    return [(0, 0), (a, b), (b, -a), (a + b, b - a)]
 
 
 def part_2(m):
-    # Not working yet!
-    map = Map(m)
-    squares = 0
-    for i in range(map.width):
-        for j in range(map.height):
-            max_x_offset, max_y_offset = map.width - i - 1, map.height - j - 1
-            avail_offsets = [
-                unsquare_offsets(a, b)
-                for a in range(1, max_x_offset + 1)
-                for b in range(1, max_y_offset + 1)
-            ]
-            for o in avail_offsets:
-                try:
-                    items = map.offset_from(i, j, *o)
-                except AssertionError:
-                    print("OOB")
-                if all(c == "#" for c in items):
-                    squares += 1
+    def condition(x1, y1, x2, y2) -> bool:
+        return x1 <= x2 and y2 > y1
 
-    return squares
+    return solver(m, condition)
 
 
-"""
-0,0
-0,1
-
-"""
-print(parse_maps("b")[0])
-print(part_2(parse_maps("b")[0]))
+print(part_2(parse_maps("input")[0]))
