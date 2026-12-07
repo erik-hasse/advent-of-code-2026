@@ -76,6 +76,9 @@ class Point:
     x: int
     y: int
 
+    def __str__(self) -> str:
+        return f"{self.x},{self.y}"
+
     @classmethod
     def from_str(self, s: str, sep: str = ",") -> Point:
         x, y = s.split(sep)
@@ -95,3 +98,6 @@ class Point:
 
     def __rmul__(self, other: int) -> Point:
         return Point(other * self.x, other * self.y)
+
+    def as_tuple(self) -> tuple[int, int]:
+        return self.x, self.y
