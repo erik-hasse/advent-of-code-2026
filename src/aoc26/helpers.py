@@ -1,5 +1,5 @@
-# %%
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
@@ -69,3 +69,18 @@ class Map:
         return [
             (x, y) for y, l in enumerate(self.data) for x, v in enumerate(l) if v == val
         ]
+
+
+@dataclass(frozen=True)
+class Point:
+    x: int
+    y: int
+
+    def __add__(self, other: Point) -> Point:
+        return Point(x=self.x + other.x, y=self.y + other.y)
+
+    def __neg__(self):
+        return Point(-self.x, -self.y)
+
+    def __sub__(self, other: Point) -> Point:
+        return self + -other
