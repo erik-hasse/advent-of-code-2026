@@ -76,6 +76,11 @@ class Point:
     x: int
     y: int
 
+    @classmethod
+    def from_str(self, s: str, sep: str = ",") -> Point:
+        x, y = s.split(sep)
+        return Point(int(x), int(y))
+
     def __add__(self, other: Point) -> Point:
         return Point(x=self.x + other.x, y=self.y + other.y)
 
@@ -84,3 +89,9 @@ class Point:
 
     def __sub__(self, other: Point) -> Point:
         return self + -other
+
+    def __floordiv__(self, other: int) -> Point:
+        return Point(self.x // other, self.y // other)
+
+    def __rmul__(self, other: int) -> Point:
+        return Point(other * self.x, other * self.y)
