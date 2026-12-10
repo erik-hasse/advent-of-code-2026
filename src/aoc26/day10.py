@@ -56,7 +56,7 @@ def part_1(s: str) -> int:
     return math.prod([solve_region(m) for m in maps])
 
 
-# print(part_1(get_input(10, "b")))
+print(part_1(get_input(10, "b")))
 
 
 @functools.cache
@@ -98,4 +98,4 @@ def part_2(s: str) -> int:
     return math.prod([solve_region_broadcast(m) for m in maps])
 
 
-print(part_2(get_input(10, "a")))
+print(part_2(get_input(10, "b")))

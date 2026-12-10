@@ -206,10 +206,12 @@ def a_star[T](
 
     counter = itertools.count()
     open_set = [(f_score[start], next(counter), start)]
+    open_set_items = {start}
     came_from = {}
 
     while open_set:
         _, _, current = heapq.heappop(open_set)
+        open_set_items.remove(current)
         if current == end:
             return reconstruct_path(came_from, current)
 
@@ -219,8 +221,9 @@ def a_star[T](
                 came_from[neighbor] = current
                 g_score[neighbor] = tentative_g_score
                 f_score[neighbor] = tentative_g_score + heuristic(neighbor)
-                if neighbor not in [x[2] for x in open_set]:
+                if neighbor not in open_set_items:
                     heapq.heappush(
                         open_set, (f_score[neighbor], next(counter), neighbor)
                     )
+                    open_set_items.add(neighbor)
     return None
