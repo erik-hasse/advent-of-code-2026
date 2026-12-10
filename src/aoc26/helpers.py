@@ -1,9 +1,16 @@
-from collections.abc import Callable
+from collections.abc import Callable, Generator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-repo_root = Path(__file__).parent.parent.parent
+try:
+    repo_root = Path(__file__).parent.parent.parent
+except NameError:
+    repo_root = Path("~/dev/advent-of-code-2026/").expanduser()
+
+
+def get_input(day: int, file: str) -> str:
+    return (repo_root / "inputs" / f"day{day}" / file).read_text()
 
 
 def parse_lines[T](data: str, by: Callable[[str], T] = int) -> list[T]:  # ty: ignore
@@ -41,18 +48,73 @@ def runner(
         print()
 
 
-class Map:
-    def __init__(self, data: str):
-        self.data = [list(d) for d in data.splitlines()]
+N = (0, -1)
+E = (1, 0)
+S = (0, 1)
+W = (-1, 0)
+DIRECTIONS = [N, E, S, W]
 
-    def __getitem__(self, item: tuple[int, int]):
+
+class Map[T]:
+    def __init__(
+        self,
+        data: str,
+        parser: Callable[[str], T] = str,  # ty: ignore
+        repr: Callable[[T], str] = str,
+        default: Callable[[], T] = lambda: "",  # ty: ignore
+    ):
+        self.data = [[parser(v) for v in d] for d in data.splitlines()]
+        self._repr = repr
+        self._default = default
+
+    def __getitem__(self, item: tuple[int, int] | Point) -> T:
+        if isinstance(item, Point):
+            item = item.as_tuple()
         x, y = item
-        assert 0 < x < self.width
-        assert 0 < y < self.height
+        if not self.in_bounds(x, y):
+            raise IndexError
         return self.data[y][x]
 
-    def offset_from(self, x: int, y: int, *offsets: tuple[int, int]) -> list[str]:
-        return [self[x + a, y + b] for a, b in offsets]
+    def __setitem__(self, key: tuple[int, int] | Point, value: T):
+        if isinstance(key, Point):
+            key = key.as_tuple()
+        x, y = key
+        if not self.in_bounds(x, y):
+            raise IndexError
+        self.data[y][x] = value
+
+    def in_bounds(self, x: int | Point, y: int | None = None) -> bool:
+        if isinstance(x, Point):
+            x, y = x.as_tuple()
+        else:
+            assert y is not None
+        return (0 <= x < self.width) and (0 <= y < self.height)
+
+    def offset_from(
+        self, x: int, y: int, *offsets: tuple[int, int] | Point, strict: bool = True
+    ) -> list[T]:
+        offset_tuples: list[tuple[int, int]] = [
+            o.as_tuple() if isinstance(o, Point) else o for o in offsets
+        ]
+        return [
+            self[i, j]
+            for a, b in offset_tuples
+            if strict and self.in_bounds(i := x + a, j := y + b)
+        ]
+
+    def adjacent(self, x: int, y: int) -> dict[tuple[int, int], T]:
+        return {
+            (a, b): self[i, j]
+            if self.in_bounds(i := x + a, j := y + b)
+            else self._default()
+            for a, b in DIRECTIONS
+        }
+
+    def adjacent_point(self, p: Point) -> dict[Point, T]:
+        return {
+            d: self[p + d] if self.in_bounds(p + d) else self._default()
+            for d in DIRECTIONS_P
+        }
 
     @property
     def width(self) -> int:
@@ -63,12 +125,21 @@ class Map:
         return len(self.data)
 
     def __repr__(self) -> str:
-        return "\n".join("".join(d) for d in self.data)
+        return "\n".join("".join(self._repr(x) for x in d) for d in self.data)
 
-    def coordinates_of(self, val: str) -> list[tuple[int, int]]:
+    def coordinates_of(self, val: T) -> list[tuple[int, int]]:
         return [
             (x, y) for y, l in enumerate(self.data) for x, v in enumerate(l) if v == val
         ]
+
+    def enumerate(self) -> Generator[tuple[tuple[int, int], T]]:
+        for j in range(self.height):
+            for i in range(self.width):
+                yield (i, j), self[i, j]
+
+    def enumerate_point(self) -> Generator[tuple[Point, T]]:
+        for (i, j), v in self.enumerate():
+            yield Point(i, j), v
 
 
 @dataclass(frozen=True)
@@ -101,3 +172,7 @@ class Point:
 
     def as_tuple(self) -> tuple[int, int]:
         return self.x, self.y
+
+
+DIRECTIONS_P = [Point(*d) for d in DIRECTIONS]
+NP, EP, SP, WP = (Point(*d) for d in [N, E, S, W])
