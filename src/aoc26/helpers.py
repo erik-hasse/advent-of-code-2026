@@ -1,4 +1,7 @@
-from collections.abc import Callable, Generator
+import heapq
+import itertools
+from collections import defaultdict
+from collections.abc import Callable, Generator, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -176,3 +179,45 @@ class Point:
 
 DIRECTIONS_P = [Point(*d) for d in DIRECTIONS]
 NP, EP, SP, WP = (Point(*d) for d in [N, E, S, W])
+
+
+def reconstruct_path[T](came_from: dict[T, T], current: T) -> list[T]:
+    path = [current]
+    while current in came_from:
+        current = came_from[current]
+        path.insert(0, current)
+    return path
+
+
+def a_star[T](
+    get_neighbors: Callable[[T], Iterable[T]],
+    start: T,
+    end: T,
+    heuristic: Callable[[T], int],
+) -> list[T] | None:
+    g_score = defaultdict(lambda: float("inf"))
+    g_score[start] = 0
+
+    f_score = defaultdict(lambda: float("inf"))
+    f_score[start] = heuristic(start)
+
+    counter = itertools.count()
+    open_set = [(f_score[start], next(counter), start)]
+    came_from = {}
+
+    while open_set:
+        _, _, current = heapq.heappop(open_set)
+        if current == end:
+            return reconstruct_path(came_from, current)
+
+        for neighbor in get_neighbors(current):
+            tentative_g_score = g_score[current] + 1
+            if tentative_g_score < g_score[neighbor]:
+                came_from[neighbor] = current
+                g_score[neighbor] = tentative_g_score
+                f_score[neighbor] = tentative_g_score + heuristic(neighbor)
+                if neighbor not in [x[2] for x in open_set]:
+                    heapq.heappush(
+                        open_set, (f_score[neighbor], next(counter), neighbor)
+                    )
+    return None
