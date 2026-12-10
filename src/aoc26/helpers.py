@@ -63,7 +63,7 @@ class Map[T]:
         repr: Callable[[T], str] = str,
         default: Callable[[], T] = lambda: "",  # ty: ignore
     ):
-        self.data = [[parser(v) for v in d] for d in data.splitlines()]
+        self.data = [[parser(v) for v in d] for d in data.strip().splitlines()]
         self._repr = repr
         self._default = default
 
@@ -133,9 +133,9 @@ class Map[T]:
         ]
 
     def enumerate(self) -> Generator[tuple[tuple[int, int], T]]:
-        for j in range(self.height):
-            for i in range(self.width):
-                yield (i, j), self[i, j]
+        for j, d in enumerate(self.data):
+            for i, v in enumerate(d):
+                yield (i, j), v
 
     def enumerate_point(self) -> Generator[tuple[Point, T]]:
         for (i, j), v in self.enumerate():
