@@ -192,6 +192,32 @@ def reconstruct_path[T](came_from: dict[T, T], current: T) -> list[T]:
     return path
 
 
+class PriorityQueue[T]:
+    def __init__(self, data: list[tuple[float, T]]):
+        self._counter = itertools.count()
+        self._queue = []
+        self._data = {}
+        for score, item in data:
+            item_id = next(self._counter)
+            heapq.heappush(self._queue, (score, item_id))
+            self._data[item_id] = item
+
+    def push(self, score: float, item: T):
+        item_id = next(self._counter)
+        heapq.heappush(self._queue, (score, item_id))
+        self._data[item_id] = item
+
+    def pop(self) -> T:
+        _, item_id = heapq.heappop(self._queue)
+        return self._data.pop(item_id)
+
+    def __bool__(self) -> bool:
+        return len(self._queue) > 0
+
+    def __contains__(self, item: T) -> bool:
+        return item in self._data.values()
+
+
 def a_star[T](
     get_neighbors: Callable[[T], Iterable[T]],
     start: T,
@@ -204,14 +230,11 @@ def a_star[T](
     f_score = defaultdict(lambda: float("inf"))
     f_score[start] = heuristic(start)
 
-    counter = itertools.count()
-    open_set = [(f_score[start], next(counter), start)]
-    open_set_items = {start}
+    open_set = PriorityQueue([(f_score[start], start)])
     came_from = {}
 
     while open_set:
-        _, _, current = heapq.heappop(open_set)
-        open_set_items.remove(current)
+        current = open_set.pop()
         if current == end:
             return reconstruct_path(came_from, current)
 
@@ -221,9 +244,6 @@ def a_star[T](
                 came_from[neighbor] = current
                 g_score[neighbor] = tentative_g_score
                 f_score[neighbor] = tentative_g_score + heuristic(neighbor)
-                if neighbor not in open_set_items:
-                    heapq.heappush(
-                        open_set, (f_score[neighbor], next(counter), neighbor)
-                    )
-                    open_set_items.add(neighbor)
+                if neighbor not in open_set:
+                    open_set.push(f_score[neighbor], neighbor)
     return None
