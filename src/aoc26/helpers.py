@@ -135,6 +135,9 @@ class Map[T]:
             (x, y) for y, l in enumerate(self.data) for x, v in enumerate(l) if v == val
         ]
 
+    def coordinates_of_point(self, val: T) -> list[Point]:
+        return [Point(x, y) for x, y in self.coordinates_of(val)]
+
     def enumerate(self) -> Generator[tuple[tuple[int, int], T]]:
         for j, d in enumerate(self.data):
             for i, v in enumerate(d):
